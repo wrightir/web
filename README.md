@@ -1,4 +1,4 @@
 aoao🔸  
-aoto up
+auto up
 
 ...
