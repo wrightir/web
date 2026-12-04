@@ -43,13 +43,28 @@ curl -c cookies.txt -s -D - -o /dev/null \
 sleep 1
 
 RESET_RESPONSE=$(
- curl -b cookies.txt "http://localhost:${BAIHU_PORT}/api/v1/settings/password" \
- -H 'content-type: application/json' \
- --data-raw "{\"old_password\":\"$DEFAULT_PASSWORD\",\"new_password\":\"$ADMIN_PASSWORD\"}"
+  curl -sS -b /tmp/baihu-cookies.txt \
+    "http://localhost:${BAIHU_PORT}/api/v1/settings/password" \
+    -H 'content-type: application/json' \
+    --data-raw "{\"old_password\":\"$DEFAULT_PASSWORD\",\"new_password\":\"$ADMIN_PASSWORD\"}" \
+    -w '\n%{http_code}'
 )
 
-echo "密码重置请求完成"
-echo "$RESET_RESPONSE"
+CURL_STATUS=$?
+
+HTTP_CODE=$(printf '%s\n' "$RESET_RESPONSE" | tail -n 1)
+RESPONSE_BODY=$(printf '%s\n' "$RESET_RESPONSE" | sed '$d')
+
+if [ "$CURL_STATUS" -ne 0 ] || [ "$HTTP_CODE" != "200" ]; then
+  echo "❌ 密码重置失败"
+  echo "HTTP 状态码：$HTTP_CODE"
+  echo "$RESPONSE_BODY"
+  exit 1
+fi
+
+echo "✔ 密码重置请求完成"
+echo "HTTP 状态码：$HTTP_CODE"
+echo "$RESPONSE_BODY"
 
 echo  "======================写入rclone配置========================\n"
 
